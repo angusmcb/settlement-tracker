@@ -9,7 +9,11 @@ function base64url(bytes) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-export function createAccount(clientId, redirectUri) {
+export function createAccount(clientId, appUrl) {
+  // Hugging Face still returns through the original, registered Pages URL.
+  const redirectUri = appUrl === 'https://angusmcb.com/settlement-tracker/'
+    ? 'https://angusmcb.com/buildings/'
+    : appUrl;
   let token = null;
   let expiresAt = 0;
   let username = null;
@@ -46,11 +50,11 @@ export function createAccount(clientId, redirectUri) {
     const callback = new URL(location.href);
     const params = callback.searchParams;
     if (!params.has('code') && !params.has('error')) return;
-    history.replaceState(null, '', redirectUri);
+    history.replaceState(null, '', appUrl);
     const saved = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
     sessionStorage.removeItem(pendingKey);
     if (!saved || params.get('state') !== saved.state) throw new Error('Sign-in expired. Please try again.');
-    history.replaceState(null, '', redirectUri + saved.search);
+    history.replaceState(null, '', appUrl + saved.search);
     if (params.has('error')) throw new Error('Hugging Face sign-in was cancelled or declined.');
     const response = await fetch(hub + '/oauth/token', {
       method: 'POST',
